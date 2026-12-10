@@ -155,6 +155,11 @@
 
     <h2>📊 金牛頓公司活動行事曆</h2>
 
+    <div id="statusBanner" role="status" aria-live="polite" style="display:none; padding:12px 16px; border-radius:6px; margin-bottom:15px; font-size:14px; font-weight:bold; align-items:center; justify-content:space-between; gap:10px;">
+        <span id="statusText"></span>
+        <button id="retryBtn" type="button" onclick="fetchData()" style="display:none; background:#c62828; color:white; border:none; padding:6px 14px; border-radius:4px; cursor:pointer; font-size:13px; font-weight:bold; white-space:nowrap;">🔄 重新載入</button>
+    </div>
+
     <div id="calendarContainer">
         <div id="calendarHeader">
             <button type="button" onclick="changeMonth(-1)">◀ 上個月</button>
@@ -347,6 +352,35 @@
                 .replace(/'/g, '&#39;');
         }
 
+        function setStatusBanner(type, message) {
+            const banner = document.getElementById('statusBanner');
+            const textEl = document.getElementById('statusText');
+            const retryBtn = document.getElementById('retryBtn');
+            if (!banner || !textEl || !retryBtn) return;
+            if (!type) {
+                banner.style.display = 'none';
+                return;
+            }
+            banner.style.display = 'flex';
+            banner.style.backgroundColor = (type === 'error') ? '#ffebee' : '#e3f2fd';
+            banner.style.color = (type === 'error') ? '#c62828' : '#0d47a1';
+            banner.style.border = (type === 'error') ? '1px solid #ef9a9a' : '1px solid #90caf9';
+            textEl.textContent = message;
+            retryBtn.style.display = (type === 'error') ? 'inline-block' : 'none';
+        }
+
+        async function fetchWithTimeout(url, timeoutMs = 10000) {
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), timeoutMs);
+            try {
+                const res = await fetch(url, { signal: controller.signal, cache: 'no-cache' });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                return res;
+            } finally {
+                clearTimeout(timer);
+            }
+        }
+
         async function fetchTodayPunchRecords() {
             const tbody = document.getElementById('todayPunchList');
             const dateLabel = document.getElementById('todayPunchDateLabel');
@@ -360,8 +394,7 @@
 
             try {
                 const url = `${PUNCH_GAS_API_URL}?action=todayRecords&date=${encodeURIComponent(todayStr)}&_t=${Date.now()}`;
-                const res = await fetch(url);
-                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const res = await fetchWithTimeout(url, 10000);
 
                 const data = await res.json();
                 const rawList = Array.isArray(data)
@@ -409,114 +442,152 @@
         }
 
         async function fetchData() {
-            try {
-                // 1. 抓取 2026/11/05 以前的舊請假資料
-                const resL = await fetch(GOOGLE_CSV_URL);
-                const dataL = await resL.text();
-                const rowsL = dataL.split('\n').slice(1);
-                let oldRecords = rowsL.filter(r => r.trim() !== '').map((row, index) => {
-                    const cols = row.split(',');
-                    let durStr = cols[4] || "整天";
-                    let rate = 1;
-                    if (durStr.includes("半天")) rate = 0.5;
-                    else if (durStr.includes("小時")) rate = parseFloat(durStr) / 8;
-                    return {
-                        id: 'old_' + index,
-                        name: (cols[0] || '').trim(),
-                        type: (cols[1] || '請假').trim(),
-                        start: normalizeDateStr(cols[2], 2026),
-                        end: normalizeDateStr(cols[3], 2026) || normalizeDateStr(cols[2], 2026),
-                        displayDuration: durStr,
-                        rate: rate,
-                        note: (cols[5] || '').trim()
-                    };
-                }).filter(r => r.start);
+            setStatusBanner('loading', '⏳ 正在同步最新行事曆、請假/出差與工作日誌資料，請稍候...');
+            renderCalendar(currentDisplayDate.getFullYear(), currentDisplayDate.getMonth() + 1);
+            let hasCriticalError = false;
 
-                oldRecords = oldRecords.filter(r => new Date(r.start + 'T00:00:00') < CUT_OFF_DATE);
+            try {
+                const ts = new Date().getTime();
+                // 同時平行抓取舊請假 CSV、新請假 GAS、出差單 GAS、工作日誌 CSV
+                const [resLSettled, resNewSettled, resTripSettled, resSSettled] = await Promise.allSettled([
+                    fetchWithTimeout(GOOGLE_CSV_URL, 10000),
+                    fetchWithTimeout(`${NEW_GAS_API_URL}?action=getAllLeavesForCalendar&t=${ts}`, 10000),
+                    fetchWithTimeout(`${TRIP_GAS_API_URL}?action=getBusinessTrips&t=${ts}`, 10000),
+                    fetchWithTimeout(`${SUGGEST_CSV_URL}&t=${ts}`, 10000)
+                ]);
+
+                // 1. 抓取 2026/11/05 以前的舊請假資料
+                let oldRecords = [];
+                if (resLSettled.status === 'fulfilled') {
+                    const dataL = await resLSettled.value.text();
+                    const rowsL = dataL.split('\n').slice(1);
+                    oldRecords = rowsL.filter(r => r.trim() !== '').map((row, index) => {
+                        const cols = row.split(',');
+                        let durStr = cols[4] || "整天";
+                        let rate = 1;
+                        if (durStr.includes("半天")) rate = 0.5;
+                        else if (durStr.includes("小時")) rate = parseFloat(durStr) / 8;
+                        return {
+                            id: 'old_' + index,
+                            name: (cols[0] || '').trim(),
+                            type: (cols[1] || '請假').trim(),
+                            start: normalizeDateStr(cols[2], 2026),
+                            end: normalizeDateStr(cols[3], 2026) || normalizeDateStr(cols[2], 2026),
+                            displayDuration: durStr,
+                            rate: rate,
+                            note: (cols[5] || '').trim()
+                        };
+                    }).filter(r => r.start);
+
+                    oldRecords = oldRecords.filter(r => new Date(r.start + 'T00:00:00') < CUT_OFF_DATE);
+                } else {
+                    console.error("載入舊請假資料失敗", resLSettled.reason);
+                    hasCriticalError = true;
+                }
 
                 // 2. 抓取 2026/11/06 起的新請假紀錄 (已核准)
                 let newRecords = [];
-                try {
-                    const resNew = await fetch(`${NEW_GAS_API_URL}?action=getAllLeavesForCalendar&t=${new Date().getTime()}`);
-                    const jsonNew = await resNew.json();
-                    if (jsonNew.status === 'success' && Array.isArray(jsonNew.data)) {
-                        newRecords = jsonNew.data
-                            .filter(row => {
-                                const startStr = normalizeDateStr(row.startTime, 2026);
-                                if (!startStr) return false;
-                                const leaveStart = new Date(startStr + 'T00:00:00');
-                                const isApproved = isApprovedStatus(row.status) || isApprovedStatus(row.step2Status);
-                                return leaveStart >= CUT_OFF_DATE && isApproved;
-                            })
-                            .map(row => {
-                                const startDate = normalizeDateStr(row.startTime, 2026);
-                                const endDate = normalizeDateStr(row.endTime, 2026) || startDate;
-                                return {
-                                    id: row.id,
-                                    name: String(row.name || '').trim(),
-                                    type: String(row.type || '請假').trim(),
-                                    start: startDate,
-                                    end: endDate,
-                                    displayDuration: (row.days || 1) + "天",
-                                    rate: 1,
-                                    note: String(row.reason || '').trim()
-                                };
-                            });
+                if (resNewSettled.status === 'fulfilled') {
+                    try {
+                        const jsonNew = await resNewSettled.value.json();
+                        if (jsonNew.status === 'success' && Array.isArray(jsonNew.data)) {
+                            newRecords = jsonNew.data
+                                .filter(row => {
+                                    const startStr = normalizeDateStr(row.startTime, 2026);
+                                    if (!startStr) return false;
+                                    const leaveStart = new Date(startStr + 'T00:00:00');
+                                    const isApproved = isApprovedStatus(row.status) || isApprovedStatus(row.step2Status);
+                                    return leaveStart >= CUT_OFF_DATE && isApproved;
+                                })
+                                .map(row => {
+                                    const startDate = normalizeDateStr(row.startTime, 2026);
+                                    const endDate = normalizeDateStr(row.endTime, 2026) || startDate;
+                                    return {
+                                        id: row.id,
+                                        name: String(row.name || '').trim(),
+                                        type: String(row.type || '請假').trim(),
+                                        start: startDate,
+                                        end: endDate,
+                                        displayDuration: (row.days || 1) + "天",
+                                        rate: 1,
+                                        note: String(row.reason || '').trim()
+                                    };
+                                });
+                        }
+                    } catch (err) {
+                        console.error("載入新請假系統資料失敗", err);
                     }
-                } catch (err) {
-                    console.error("載入新請假系統資料失敗", err);
+                } else {
+                    console.error("載入新請假系統資料失敗", resNewSettled.reason);
                 }
 
                 // 3. 抓取【出差單】紀錄 (僅抓取：已核准)
                 let tripRecords = [];
-                try {
-                    const resTrip = await fetch(`${TRIP_GAS_API_URL}?action=getBusinessTrips&t=${new Date().getTime()}`);
-                    const jsonTrip = await resTrip.json();
-                    if (jsonTrip.status === 'success' && Array.isArray(jsonTrip.data)) {
-                        tripRecords = jsonTrip.data
-                            .filter(row => isApprovedStatus(row.status))
-                            .map(row => {
-                                const startDate = normalizeDateStr(row.startDate || row.startTime || '', 2026);
-                                const endDate = normalizeDateStr(row.endDate || row.endTime || '', 2026) || startDate;
-                                const location = String(row.route || row.reason || '').trim();
-                                return {
-                                    id: row.id || ('trip_' + Math.random()),
-                                    name: String(row.empName || row.name || '').trim(),
-                                    type: '出差',
-                                    start: startDate,
-                                    end: endDate,
-                                    displayDuration: (row.days || 1) + "天",
-                                    rate: 1,
-                                    note: `出差: ${location}`
-                                };
-                            })
-                            .filter(r => r.start && r.end);
+                if (resTripSettled.status === 'fulfilled') {
+                    try {
+                        const jsonTrip = await resTripSettled.value.json();
+                        if (jsonTrip.status === 'success' && Array.isArray(jsonTrip.data)) {
+                            tripRecords = jsonTrip.data
+                                .filter(row => isApprovedStatus(row.status))
+                                .map(row => {
+                                    const startDate = normalizeDateStr(row.startDate || row.startTime || '', 2026);
+                                    const endDate = normalizeDateStr(row.endDate || row.endTime || '', 2026) || startDate;
+                                    const location = String(row.route || row.reason || '').trim();
+                                    return {
+                                        id: row.id || ('trip_' + Math.random()),
+                                        name: String(row.empName || row.name || '').trim(),
+                                        type: '出差',
+                                        start: startDate,
+                                        end: endDate,
+                                        displayDuration: (row.days || 1) + "天",
+                                        rate: 1,
+                                        note: `出差: ${location}`
+                                    };
+                                })
+                                .filter(r => r.start && r.end);
+                        }
+                    } catch (err) {
+                        console.error("載入出差單紀錄失敗", err);
                     }
-                } catch (err) {
-                    console.error("載入出差單紀錄失敗", err);
+                } else {
+                    console.error("載入出差單紀錄失敗", resTripSettled.reason);
                 }
 
                 // 4. 合併紀錄
                 leaveRecords = [...oldRecords, ...newRecords, ...tripRecords];
 
                 // 5. 抓取工作日誌資料 (A欄:日期, B欄:項目, C欄:工作日誌內容, D欄:工號, E欄:姓名)
-                const resS = await fetch(`${SUGGEST_CSV_URL}&t=${new Date().getTime()}`);
-                const dataS = await resS.text();
-                const parsedRows = parseCSVText(dataS).slice(1);
-                suggestions = parsedRows.map(cols => ({
-                    date: cols[0] || '',
-                    title: cols[1] || '',
-                    content: cols[2] || '',
-                    empId: cols[3] || '',
-                    empName: cols[4] || ''
-                }));
+                if (resSSettled.status === 'fulfilled') {
+                    const dataS = await resSSettled.value.text();
+                    const parsedRows = parseCSVText(dataS).slice(1);
+                    suggestions = parsedRows.map(cols => ({
+                        date: cols[0] || '',
+                        title: cols[1] || '',
+                        content: cols[2] || '',
+                        empId: cols[3] || '',
+                        empName: cols[4] || ''
+                    }));
+                } else {
+                    console.error("載入工作日誌資料失敗", resSSettled.reason);
+                    hasCriticalError = true;
+                }
 
                 renderCalendar(currentDisplayDate.getFullYear(), currentDisplayDate.getMonth() + 1);
                 renderSuggestions();
-                fetchTodayPunchRecords();
+                await fetchTodayPunchRecords();
+
+                if (hasCriticalError) {
+                    setStatusBanner('error', '⚠️ 部分行事曆或工作日誌資料讀取失敗或逾時，請點擊右側按鈕重新載入。');
+                } else {
+                    setStatusBanner(null, '');
+                }
             } catch (e) {
                 console.error("資料讀取失敗", e);
-                fetchTodayPunchRecords();
+                const isTimeout = e && e.name === 'AbortError';
+                setStatusBanner('error', isTimeout
+                    ? '⚠️ 讀取資料逾時（超過 10 秒），請點擊右側按鈕重新載入。'
+                    : '⚠️ 無法完整讀取行事曆資料，請確認網路連線後點擊右側按鈕重新載入。');
+                await fetchTodayPunchRecords();
             }
         }
 
