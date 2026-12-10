@@ -306,12 +306,8 @@
                 } else if (ch === ',' && !inQuotes) {
                     row.push(cur.trim());
                     cur = '';
-                } else if ((ch === '
-' || ch === '
-') && !inQuotes) {
-                    if (ch === '
-' && next === '
-') i++;
+                } else if ((ch === '\n' || ch === '\r') && !inQuotes) {
+                    if (ch === '\r' && next === '\n') i++;
                     row.push(cur.trim());
                     if (row.some(cell => cell !== '')) rows.push(row);
                     row = [];
@@ -345,7 +341,7 @@
                 Jan: '01', Feb: '02', Mar: '03', Apr: '04', May: '05', Jun: '06',
                 Jul: '07', Aug: '08', Sep: '09', Oct: '10', Nov: '11', Dec: '12'
             };
-            const engMatch = raw.match(/(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+(\d{1,2})/i);
+            const engMatch = raw.match(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+(\d{1,2})\b/i);
             if (engMatch) {
                 const mKey = engMatch[1].charAt(0).toUpperCase() + engMatch[1].slice(1, 3).toLowerCase();
                 const mm = monthMap[mKey];
@@ -479,8 +475,7 @@
                 let oldRecords = [];
                 if (resLSettled.status === 'fulfilled') {
                     const dataL = await resLSettled.value.text();
-                    const rowsL = dataL.split('
-').slice(1);
+                    const rowsL = dataL.split('\n').slice(1);
                     oldRecords = rowsL.filter(r => r.trim() !== '').map((row, index) => {
                         const cols = row.split(',');
                         let durStr = cols[4] || "整天";
@@ -654,11 +649,9 @@
             if (!s || !e) return alert("請先選取日期範圍並執行查詢後再匯出");
             let res = leaveRecords.filter(r => ((r.start >= s && r.start <= e) || (r.end >= s && r.end <= e) || (r.start <= s && r.end >= e)) && (qName === "全部人員" || r.name === qName));
             if (res.length === 0) return alert("目前查詢範圍內無資料可匯出");
-            let csvContent = "﻿姓名,類別,開始日期,結束日期,時數/天數,說明/地點
-";
+            let csvContent = "\ufeff姓名,類別,開始日期,結束日期,時數/天數,說明/地點\n";
             res.forEach(r => {
-                csvContent += `${r.name},${r.type},${r.start},${r.end},${calculateDays(r)}天,${String(r.note || '').replace(/,/g, "，")}
-`;
+                csvContent += `${r.name},${r.type},${r.start},${r.end},${calculateDays(r)}天,${String(r.note || '').replace(/,/g, "，")}\n`;
             });
             const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
             const link = document.createElement("a");
@@ -745,8 +738,7 @@
             const queryArea = document.getElementById('queryResultArea');
             const originalContent = queryArea.innerHTML;
             queryArea.innerHTML = "";
-            const blob = new Blob(['<!DOCTYPE html>
-' + document.documentElement.outerHTML], { type: 'text/html' });
+            const blob = new Blob(['<!DOCTYPE html>\n' + document.documentElement.outerHTML], { type: 'text/html' });
             const a = document.createElement("a");
             a.href = URL.createObjectURL(blob);
             a.download = `金牛頓行事曆_${new Date().toISOString().split('T')[0]}.html`;
