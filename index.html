@@ -262,8 +262,8 @@
         const TRIP_GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxTS3PsYZxik44YUGnLxtfS9UsdlK-6P_EHrcHjONLoEqsD2sENhXyvQLGaEGzMfZAxZQ/exec';
         const PUNCH_GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxGzLW4QUO3DCSSoTtEhosM8bmAigYN7rSpdirkmU9BrQdkxQX2KA7-UvCepSiS1KHDsQ/exec';
 
-        // 佈告欄 Google 試算表「發布到網路」CSV 網址（填上後即啟用即時同步）
-        const NOTICE_CSV_URL = '';
+        // 佈告欄 Google 試算表「發布到網路」CSV 網址（指定佈告欄工作表 gid=666845072）
+        const NOTICE_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQsSgTxCHRQ0C1bGVPDauhJYlxqurA4ZTa34QQhG3Moh83AxU4zpr_QD4pX9VG6q6Hkj8M9T8j_hqc1/pub?gid=666845072&single=true&output=csv';
 
         const CUT_OFF_DATE = new Date('2026-11-06T00:00:00');
         const nameList = ["全部人員", "金牛頓", "ERIC", "何成偉", "方順黌", "王冠峯", "余品橋", "李佩娟", "高欣宜", "陳秀燕", "陳品鈞", "陳靖昂", "陳慧真", "曾晨杰", "楊添仰", "詹淑敏", "戴政宏", "蘇威丞"];
@@ -280,7 +280,7 @@
                 author: "管理部"
             },
             {
-                date: "2026-12-28",
+                date: "2026-12-31",
                 category: "一般",
                 title: "每日打卡與請假流程提醒",
                 content: "請同仁每日確實使用網頁版打卡系統簽到退；請假與出差請於事前透過系統提出申請並完成簽核。",
@@ -497,13 +497,13 @@
 
             try {
                 const ts = Date.now();
-                const [resLSettled, resNewSettled, resTripSettled, resSSettled, noticeOk] = await Promise.all([
+                const [resLSettled, noticeOk] = await Promise.all([
                     Promise.allSettled([
                         fetchWithTimeout(buildCacheBustUrl(GOOGLE_CSV_URL, ts), 10000),
                         fetchWithTimeout(buildCacheBustUrl(`${NEW_GAS_API_URL}?action=getAllLeavesForCalendar`, ts), 10000),
                         fetchWithTimeout(buildCacheBustUrl(`${TRIP_GAS_API_URL}?action=getBusinessTrips`, ts), 10000),
                         fetchWithTimeout(buildCacheBustUrl(SUGGEST_CSV_URL, ts), 10000)
-                    ]).then(results => [...results, null]),
+                    ]),
                     fetchNoticeRecords(false)
                 ]);
 
