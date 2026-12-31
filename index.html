@@ -52,6 +52,12 @@
 
         .action-section { background: white; padding: 20px; border: 1px solid #ccc; border-radius: 8px; margin-top: 20px; }
 
+        /* 特休額度摘要卡片 */
+        .quota-summary-card { background: #eef6ff; border: 1px solid #90caf9; border-left: 5px solid #0d47a1; border-radius: 6px; padding: 14px 18px; margin-bottom: 14px; display: flex; flex-wrap: wrap; gap: 16px; align-items: center; }
+        .quota-item { font-size: 14px; color: #1a237e; }
+        .quota-item strong { font-size: 16px; color: #0d47a1; }
+        .quota-remain-negative { color: #c62828 !important; }
+
         /* --- 手機版專屬修正區 (只在螢幕 600px 以下生效) --- */
         #mobileCards { display: none; padding: 10px; background: #f1f3f4; }
 
@@ -264,11 +270,32 @@
         // 佈告欄 Google 試算表「發布到網路」CSV 網址（指定佈告欄工作表 gid=666845072）
         const NOTICE_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQsSgTxCHRQ0C1bGVPDauhJYlxqurA4ZTa34QQhG3Moh83AxU4zpr_QD4pX9VG6q6Hkj8M9T8j_hqc1/pub?gid=666845072&single=true&output=csv';
 
+        // 特休額度分頁 CSV 網址（請確認試算表「發布到網路」已指定特休額度分頁的 gid 與 single=true&output=csv）
+        const QUOTA_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQsSgTxCHRQ0C1bGVPDauhJYlxqurA4ZTa34QQhG3Moh83AxU4zpr_QD4pX9VG6q6Hkj8M9T8j_hqc1/pub?gid=1188878319&single=true&output=csv';
+
+        const QUOTA_START_DATE = '2027-01-01'; // 115年底結算後，僅以 2027-01-01 起算的特休扣減餘額
+
         const CUT_OFF_DATE = new Date('2026-11-06T00:00:00');
         const nameList = ["全部人員", "金牛頓", "ERIC", "何成偉", "方順黌", "王冠峯", "余品橋", "李佩娟", "高欣宜", "陳秀燕", "陳品鈞", "陳靖昂", "陳慧真", "曾晨杰", "楊添仰", "詹淑敏", "戴政宏", "蘇威丞"];
 
+        const DEFAULT_QUOTAS = [
+            { id: "1", name: "陳秀燕", prevRemain: 0, nextQuota: 15, total: 15 },
+            { id: "2", name: "高欣宜", prevRemain: 0, nextQuota: 15, total: 15 },
+            { id: "3", name: "詹淑敏", prevRemain: 2, nextQuota: 15, total: 17 },
+            { id: "4", name: "陳靖昂", prevRemain: 1, nextQuota: 15, total: 16 },
+            { id: "5", name: "何成偉", prevRemain: 38.1, nextQuota: 15, total: 53.1 },
+            { id: "6", name: "陳品鈞", prevRemain: 0, nextQuota: 14, total: 14 },
+            { id: "7", name: "楊添仰", prevRemain: 54, nextQuota: 15, total: 69 },
+            { id: "8", name: "戴政宏", prevRemain: 4, nextQuota: 15, total: 19 },
+            { id: "9", name: "李佩娟", prevRemain: 8.4, nextQuota: 15, total: 23.4 },
+            { id: "10", name: "余品橋", prevRemain: 3.5, nextQuota: 15, total: 18.5 },
+            { id: "11", name: "曾晨杰", prevRemain: 0, nextQuota: 13.1, total: 13.1 },
+            { id: "12", name: "陳慧真", prevRemain: 13, nextQuota: 15, total: 28 }
+        ];
+
         let leaveRecords = [];
         let suggestions = [];
+        let quotaRecords = DEFAULT_QUOTAS.slice();
 
         const DEFAULT_NOTICES = [
             {
@@ -330,6 +357,66 @@
                 if (row.some(cell => cell !== '')) rows.push(row);
             }
             return rows;
+        }
+
+        function parseNumberSafe(val) {
+            const n = parseFloat(String(val || '').replace(/,/g, '').trim());
+            return isNaN(n) ? 0 : n;
+        }
+
+        function formatDays(val) {
+            const rounded = Math.round((Number(val) || 0) * 100) / 100;
+            return Number.isInteger(rounded) ? String(rounded) : String(rounded);
+        }
+
+        function parseQuotaCsvRows(csvText) {
+            const rows = parseCSVText(csvText);
+            if (!rows.length) return [];
+            const firstRow = rows[0].map(c => c.replace(/\s+/g, ''));
+            const hasHeader = firstRow.some(c => c.includes('姓名') || c.includes('剩餘') || c.includes('合計') || c.includes('編號'));
+            const dataRows = hasHeader ? rows.slice(1) : rows;
+            const parsed = [];
+            dataRows.forEach(cols => {
+                const name = String(cols[1] || cols[0] || '').trim();
+                if (!name || name === '員工姓名' || name.includes('南區同仁')) return;
+                const prevRemain = parseNumberSafe(cols[2]);
+                const nextQuota = parseNumberSafe(cols[3]);
+                const totalRaw = cols[4] !== undefined && String(cols[4]).trim() !== '' ? parseNumberSafe(cols[4]) : (prevRemain + nextQuota);
+                parsed.push({
+                    id: String(cols[0] || '').trim(),
+                    name,
+                    prevRemain,
+                    nextQuota,
+                    total: totalRaw
+                });
+            });
+            return parsed;
+        }
+
+        async function fetchQuotaRecords() {
+            const trimmedUrl = String(QUOTA_CSV_URL || '').trim();
+            if (!trimmedUrl) {
+                quotaRecords = DEFAULT_QUOTAS.slice();
+                return false;
+            }
+            try {
+                const res = await fetchWithTimeout(buildCacheBustUrl(trimmedUrl), 10000);
+                const csvText = await res.text();
+                if (/<!doctype html>|<html/i.test(csvText.slice(0, 200))) {
+                    throw new Error('特休額度回傳非 CSV 內容');
+                }
+                const parsed = parseQuotaCsvRows(csvText);
+                if (parsed.length > 0) {
+                    quotaRecords = parsed;
+                    return true;
+                }
+                quotaRecords = DEFAULT_QUOTAS.slice();
+                return false;
+            } catch (err) {
+                console.error('載入特休額度 CSV 失敗，使用預設結算表', err);
+                quotaRecords = DEFAULT_QUOTAS.slice();
+                return false;
+            }
         }
 
         function normalizeDateStr(val, fallbackYear) {
@@ -490,7 +577,8 @@
                         fetchWithTimeout(buildCacheBustUrl(`${TRIP_GAS_API_URL}?action=getBusinessTrips`, ts), 10000),
                         fetchWithTimeout(buildCacheBustUrl(SUGGEST_CSV_URL, ts), 10000)
                     ]),
-                    fetchNoticeRecords(false)
+                    fetchNoticeRecords(false),
+                    fetchQuotaRecords()
                 ]);
 
                 const [resL, resNew, resTrip, resS] = resLSettled;
@@ -612,9 +700,27 @@
         }
 
         function calculateDays(r) {
+            if (r.displayDuration && String(r.displayDuration).includes('天') && r.rate === 1 && r.start === r.end) {
+                const parsed = parseFloat(String(r.displayDuration));
+                if (!isNaN(parsed) && parsed > 0) return parsed;
+            }
             const d1 = new Date(r.start + 'T00:00:00');
             const d2 = new Date(r.end + 'T00:00:00');
             return (Math.ceil(Math.abs(d2 - d1) / (1000 * 60 * 60 * 24)) + 1) * r.rate;
+        }
+
+        function getUsedSpecialLeaveDays(empName) {
+            return leaveRecords
+                .filter(r =>
+                    String(r.name || '').trim() === empName &&
+                    String(r.type || '').includes('特休') &&
+                    r.start >= QUOTA_START_DATE
+                )
+                .reduce((sum, r) => sum + calculateDays(r), 0);
+        }
+
+        function findQuotaByName(empName) {
+            return quotaRecords.find(q => String(q.name || '').trim() === empName) || null;
         }
 
         function queryRecords() {
@@ -623,16 +729,68 @@
             let res = leaveRecords.filter(r => ((r.start >= s && r.start <= e) || (r.end >= s && r.end <= e) || (r.start <= s && r.end >= e)) && (qName === "全部人員" || r.name === qName));
             res.sort((a, b) => a.start < b.start ? -1 : 1);
             let stats = {};
-            let h = `<table><thead><tr><th>姓名</th><th>類別/事由</th><th>開始日期</th><th>結束日期</th><th>時數/天數</th><th>說明/地點</th></tr></thead><tbody>`;
+            let summaryHtml = '';
+
+            if (qName !== "全部人員") {
+                const qInfo = findQuotaByName(qName);
+                if (qInfo) {
+                    const used2027 = getUsedSpecialLeaveDays(qName);
+                    const remainQuota = Math.round((qInfo.total - used2027) * 100) / 100;
+                    const remainCls = remainQuota < 0 ? 'quota-remain-negative' : '';
+                    summaryHtml = `<div class="quota-summary-card">
+                        <div class="quota-item">員工：<strong>${escapeHtml(qName)}</strong></div>
+                        <div class="quota-item">115年結轉：<strong>${formatDays(qInfo.prevRemain)}</strong> 天</div>
+                        <div class="quota-item">116年特休：<strong>${formatDays(qInfo.nextQuota)}</strong> 天</div>
+                        <div class="quota-item">額度合計：<strong>${formatDays(qInfo.total)}</strong> 天</div>
+                        <div class="quota-item">2027已休特休：<strong>${formatDays(used2027)}</strong> 天</div>
+                        <div class="quota-item">剩餘特休：<strong class="${remainCls}">${formatDays(remainQuota)}</strong> 天</div>
+                    </div>`;
+                } else {
+                    summaryHtml = `<div class="quota-summary-card"><div class="quota-item">員工 <strong>${escapeHtml(qName)}</strong> 尚未列入特休額度表</div></div>`;
+                }
+            }
+
+            let h = `${summaryHtml}<table><thead><tr><th>姓名</th><th>類別/事由</th><th>開始日期</th><th>結束日期</th><th>時數/天數</th><th>說明/地點</th></tr></thead><tbody>`;
             res.forEach(r => {
                 const totalDays = calculateDays(r);
                 stats[r.type] = (stats[r.type] || 0) + totalDays;
-                h += `<tr><td>${r.name}</td><td>${r.type}</td><td>${r.start}</td><td>${r.end}</td><td style="color:red; font-weight:bold;">${totalDays}天</td><td style="text-align:left;">${r.note}</td></tr>`;
+                h += `<tr><td>${escapeHtml(r.name)}</td><td>${escapeHtml(r.type)}</td><td>${escapeHtml(r.start)}</td><td>${escapeHtml(r.end)}</td><td style="color:red; font-weight:bold;">${formatDays(totalDays)}天</td><td style="text-align:left;">${escapeHtml(r.note)}</td></tr>`;
             });
             if (res.length > 0) {
-                h += `<tr style="background:#fff9c4; font-weight:bold;"><td colspan="3">統計摘要</td><td colspan="3">${Object.keys(stats).map(k => `${k}: ${stats[k]}天`).join(' | ')}</td></tr>`;
+                const statText = Object.keys(stats).map(k => `${k}: ${formatDays(stats[k])}天`).join(' | ');
+                let extraQuotaNote = '';
+                if (qName !== "全部人員") {
+                    const qInfo = findQuotaByName(qName);
+                    if (qInfo) {
+                        const used2027 = getUsedSpecialLeaveDays(qName);
+                        const remainQuota = Math.round((qInfo.total - used2027) * 100) / 100;
+                        extraQuotaNote = ` ｜ 剩餘特休: ${formatDays(remainQuota)}天`;
+                    }
+                }
+                h += `<tr style="background:#fff9c4; font-weight:bold;"><td colspan="3">統計摘要</td><td colspan="3">${escapeHtml(statText + extraQuotaNote)}</td></tr>`;
             } else { h += `<tr><td colspan="6">此範圍內查無資料</td></tr>`; }
-            document.getElementById('queryResultArea').innerHTML = h + '</tbody></table>';
+            h += '</tbody></table>';
+
+            if (qName === "全部人員") {
+                h += `<h4 style="margin:16px 0 8px; color:#0d47a1;">📌 員工特休額度與剩餘一覽（扣除 2027 起算已核准特休）</h4>`;
+                h += `<table><thead><tr><th>員工姓名</th><th>115年結轉</th><th>116年特休</th><th>額度合計</th><th>2027已休特休</th><th>剩餘特休</th></tr></thead><tbody>`;
+                quotaRecords.forEach(q => {
+                    const used2027 = getUsedSpecialLeaveDays(q.name);
+                    const remainQuota = Math.round((q.total - used2027) * 100) / 100;
+                    const remainStyle = remainQuota < 0 ? 'color:#c62828; font-weight:bold;' : 'color:#0d47a1; font-weight:bold;';
+                    h += `<tr>
+                        <td style="font-weight:bold;">${escapeHtml(q.name)}</td>
+                        <td>${formatDays(q.prevRemain)}天</td>
+                        <td>${formatDays(q.nextQuota)}天</td>
+                        <td>${formatDays(q.total)}天</td>
+                        <td>${formatDays(used2027)}天</td>
+                        <td style="${remainStyle}">${formatDays(remainQuota)}天</td>
+                    </tr>`;
+                });
+                h += '</tbody></table>';
+            }
+
+            document.getElementById('queryResultArea').innerHTML = h;
         }
 
         function exportToExcel() {
@@ -641,7 +799,7 @@
             let res = leaveRecords.filter(r => ((r.start >= s && r.start <= e) || (r.end >= s && r.end <= e) || (r.start <= s && r.end >= e)) && (qName === "全部人員" || r.name === qName));
             if (res.length === 0) return alert("目前查詢範圍內無資料可匯出");
             let csvContent = "\ufeff姓名,類別,開始日期,結束日期,時數/天數,說明/地點\n";
-            res.forEach(r => { csvContent += `${r.name},${r.type},${r.start},${r.end},${calculateDays(r)}天,${String(r.note || '').replace(/,/g, "，")}\n`; });
+            res.forEach(r => { csvContent += `${r.name},${r.type},${r.start},${r.end},${formatDays(calculateDays(r))}天,${String(r.note || '').replace(/,/g, "，")}\n`; });
             const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
             const link = document.createElement("a");
             link.href = URL.createObjectURL(blob);
