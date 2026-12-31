@@ -47,7 +47,6 @@
         .notice-header-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
         .notice-refresh-btn { background: #3949ab; color: white; border: none; padding: 6px 14px; border-radius: 4px; cursor: pointer; font-size: 14px; }
         .notice-refresh-btn:hover { background: #283593; }
-        .notice-sync-meta { font-size: 13px; color: #5c6bc0; font-weight: normal; margin-left: 8px; }
         .notice-tag { display: inline-block; background: #e8eaf6; color: #283593; font-weight: bold; padding: 2px 8px; border-radius: 4px; font-size: 12px; }
         .notice-tag.important { background: #ffebee; color: #c62828; }
 
@@ -180,7 +179,7 @@
     <!-- 佈告欄區塊（位於工作日誌之下） -->
     <div class="notice-display-box">
         <div class="notice-header-row">
-            <h3 style="margin:0; color: #283593;">📢 佈告欄 <span id="noticeStatusText" class="notice-sync-meta"></span></h3>
+            <h3 style="margin:0; color: #283593;">📢 佈告欄</h3>
             <button type="button" class="notice-refresh-btn" onclick="fetchNoticeRecords(true)">🔄 重新整理</button>
         </div>
         <table id="noticeTable" style="margin-bottom:0;">
@@ -379,11 +378,6 @@
             retryBtn.style.display = (type === 'error') ? 'inline-block' : 'none';
         }
 
-        function setNoticeStatus(text) {
-            const el = document.getElementById('noticeStatusText');
-            if (el) el.textContent = text ? `（${text}）` : '';
-        }
-
         async function fetchWithTimeout(url, timeoutMs = 10000) {
             const controller = new AbortController();
             const timer = setTimeout(() => controller.abort(), timeoutMs);
@@ -418,7 +412,6 @@
             const trimmedUrl = String(NOTICE_CSV_URL || '').trim();
             if (!trimmedUrl) {
                 notices = DEFAULT_NOTICES.slice();
-                setNoticeStatus('未設定 NOTICE_CSV_URL，顯示預設公告');
                 renderNotices();
                 return false;
             }
@@ -434,13 +427,10 @@
                     throw new Error('回傳非 CSV 內容，請確認試算表已發布為 CSV 且公開');
                 }
                 notices = parseNoticeCsvRows(csvText);
-                const nowTime = new Date().toLocaleTimeString('zh-TW', { hour12: false });
-                setNoticeStatus(`已同步試算表・${nowTime}`);
                 renderNotices();
                 return true;
             } catch (err) {
                 console.error('載入佈告欄資料失敗', err);
-                setNoticeStatus('試算表同步失敗，保留目前畫面');
                 renderNotices();
                 return false;
             }
@@ -493,7 +483,7 @@
 
             try {
                 const ts = Date.now();
-                const [resLSettled, noticeOk] = await Promise.all([
+                const [resLSettled] = await Promise.all([
                     Promise.allSettled([
                         fetchWithTimeout(buildCacheBustUrl(GOOGLE_CSV_URL, ts), 10000),
                         fetchWithTimeout(buildCacheBustUrl(`${NEW_GAS_API_URL}?action=getAllLeavesForCalendar`, ts), 10000),
