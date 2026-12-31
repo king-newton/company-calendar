@@ -42,8 +42,12 @@
 
         .suggestion-display-box { background-color: #ffffff; border: 2px solid #ffb74d; border-radius: 8px; padding: 20px; margin-top: 30px; }
 
-        /* 新增：佈告欄區塊樣式 */
+        /* 佈告欄區塊樣式 */
         .notice-display-box { background-color: #ffffff; border: 2px solid #5c6bc0; border-radius: 8px; padding: 20px; margin-top: 30px; }
+        .notice-header-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px; }
+        .notice-refresh-btn { background: #3949ab; color: white; border: none; padding: 6px 14px; border-radius: 4px; cursor: pointer; font-size: 14px; }
+        .notice-refresh-btn:hover { background: #283593; }
+        .notice-sync-meta { font-size: 13px; color: #5c6bc0; font-weight: normal; margin-left: 8px; }
         .notice-tag { display: inline-block; background: #e8eaf6; color: #283593; font-weight: bold; padding: 2px 8px; border-radius: 4px; font-size: 12px; }
         .notice-tag.important { background: #ffebee; color: #c62828; }
 
@@ -73,9 +77,7 @@
             .card-weekend { color: #d32f2f; }
 
             /* 手機版今日打卡卡片樣式 */
-            .punch-display-box {
-                padding: 12px !important;
-            }
+            .punch-display-box { padding: 12px !important; }
             #punchTable thead { display: none; }
             #punchTable, #punchTable tbody, #punchTable tr, #punchTable td { display: block; width: 100% !important; box-sizing: border-box; }
             #punchTable tr { border: 1px solid #b2dfdb; border-radius: 6px; padding: 10px 12px; margin-bottom: 12px; background: #f4fbfa; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
@@ -92,7 +94,7 @@
             #suggestionTable td::before { content: attr(data-label) "："; font-weight: bold; color: #e65100; margin-right: 4px; }
             #suggestionTable td[data-label="工作日誌內容"] { margin-top: 6px; padding-top: 8px !important; border-top: 1px dashed #ffcc80 !important; white-space: pre-wrap; word-break: break-word; }
 
-            /* 新增：手機版佈告欄卡片樣式 */
+            /* 手機版佈告欄卡片樣式 */
             .notice-display-box { padding: 12px !important; }
             #noticeTable thead { display: none; }
             #noticeTable, #noticeTable tbody, #noticeTable tr, #noticeTable td { display: block; width: 100% !important; box-sizing: border-box; }
@@ -102,7 +104,7 @@
             #noticeTable td[data-label="公告內容"] { margin-top: 6px; padding-top: 8px !important; border-top: 1px dashed #9fa8da !important; white-space: pre-wrap; word-break: break-word; }
         }
 
-        @media print { .no-print, .action-section, #calendarHeader button, .punch-refresh-btn { display: none !important; } }
+        @media print { .no-print, .action-section, #calendarHeader button, .punch-refresh-btn, .notice-refresh-btn { display: none !important; } }
     </style>
 </head>
 <body>
@@ -175,9 +177,12 @@
         </table>
     </div>
 
-    <!-- 新增：佈告欄區塊（位於工作日誌之下） -->
+    <!-- 佈告欄區塊（位於工作日誌之下） -->
     <div class="notice-display-box">
-        <h3 style="margin-top:0; color: #283593;">📢 佈告欄</h3>
+        <div class="notice-header-row">
+            <h3 style="margin:0; color: #283593;">📢 佈告欄 <span id="noticeStatusText" class="notice-sync-meta"></span></h3>
+            <button type="button" class="notice-refresh-btn" onclick="fetchNoticeRecords(true)">🔄 重新整理</button>
+        </div>
         <table id="noticeTable" style="margin-bottom:0;">
             <thead>
                 <tr>
@@ -257,7 +262,7 @@
         const TRIP_GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxTS3PsYZxik44YUGnLxtfS9UsdlK-6P_EHrcHjONLoEqsD2sENhXyvQLGaEGzMfZAxZQ/exec';
         const PUNCH_GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxGzLW4QUO3DCSSoTtEhosM8bmAigYN7rSpdirkmU9BrQdkxQX2KA7-UvCepSiS1KHDsQ/exec';
 
-        // 新增：佈告欄 Google 試算表 CSV 網址（若未來要自動抓取，請將網址貼入引號內）
+        // 佈告欄 Google 試算表「發布到網路」CSV 網址（填上後即啟用即時同步）
         const NOTICE_CSV_URL = '';
 
         const CUT_OFF_DATE = new Date('2026-11-06T00:00:00');
@@ -265,8 +270,8 @@
 
         let leaveRecords = [];
         let suggestions = [];
-        // 新增：佈告欄預設資料（在尚未串接外部 CSV 時顯示）
-        let notices = [
+
+        const DEFAULT_NOTICES = [
             {
                 date: "2026-12-31",
                 category: "重要",
@@ -282,16 +287,25 @@
                 author: "管理部"
             }
         ];
+        let notices = DEFAULT_NOTICES.slice();
+
+        function buildCacheBustUrl(url, ts = Date.now()) {
+            const trimmed = String(url || '').trim();
+            if (!trimmed) return '';
+            const sep = trimmed.includes('?') ? '&' : '?';
+            return `${trimmed}${sep}_t=${ts}&nocache=${Math.random().toString(36).slice(2, 8)}`;
+        }
 
         function parseCSVText(text) {
+            const cleanText = String(text || '').replace(/^\uFEFF/, '');
             const rows = [];
             let row = [];
             let cur = '';
             let inQuotes = false;
 
-            for (let i = 0; i < text.length; i++) {
-                const ch = text[i];
-                const next = text[i + 1];
+            for (let i = 0; i < cleanText.length; i++) {
+                const ch = cleanText[i];
+                const next = cleanText[i + 1];
                 if (ch === '"') {
                     if (inQuotes && next === '"') {
                         cur += '"';
@@ -365,15 +379,74 @@
             retryBtn.style.display = (type === 'error') ? 'inline-block' : 'none';
         }
 
+        function setNoticeStatus(text) {
+            const el = document.getElementById('noticeStatusText');
+            if (el) el.textContent = text ? `（${text}）` : '';
+        }
+
         async function fetchWithTimeout(url, timeoutMs = 10000) {
             const controller = new AbortController();
             const timer = setTimeout(() => controller.abort(), timeoutMs);
             try {
-                const res = await fetch(url, { signal: controller.signal, cache: 'no-cache' });
+                const res = await fetch(url, {
+                    signal: controller.signal,
+                    cache: 'no-store',
+                    headers: { 'Cache-Control': 'no-cache, no-store, must-revalidate', 'Pragma': 'no-cache' }
+                });
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 return res;
             } finally {
                 clearTimeout(timer);
+            }
+        }
+
+        function parseNoticeCsvRows(csvText) {
+            const rows = parseCSVText(csvText);
+            if (!rows.length) return [];
+            const firstRow = rows[0].map(c => c.replace(/\s+/g, ''));
+            const hasHeader = firstRow.some(c => c.includes('日期') || c.includes('主旨') || c.includes('公告') || c.includes('類別'));
+            const dataRows = hasHeader ? rows.slice(1) : rows;
+            return dataRows
+                .filter(cols => cols.some(cell => cell !== ''))
+                .map(cols => ({
+                    date: cols[0] || '',
+                    category: cols[1] || '一般',
+                    title: cols[2] || '',
+                    content: cols[3] || '',
+                    author: cols[4] || ''
+                }));
+        }
+
+        async function fetchNoticeRecords(showLoadingRow = false) {
+            const tbody = document.getElementById('noticeList');
+            const trimmedUrl = String(NOTICE_CSV_URL || '').trim();
+            if (!trimmedUrl) {
+                notices = DEFAULT_NOTICES.slice();
+                setNoticeStatus('未設定 NOTICE_CSV_URL，顯示預設公告');
+                renderNotices();
+                return false;
+            }
+
+            if (showLoadingRow && tbody) {
+                tbody.innerHTML = `<tr><td colspan="5" style="color:#5c6bc0;">正在同步佈告欄試算表資料...</td></tr>`;
+            }
+
+            try {
+                const res = await fetchWithTimeout(buildCacheBustUrl(trimmedUrl), 10000);
+                const csvText = await res.text();
+                if (/<!doctype html>|<html/i.test(csvText.slice(0, 200))) {
+                    throw new Error('回傳非 CSV 內容，請確認試算表已發布為 CSV 且公開');
+                }
+                notices = parseNoticeCsvRows(csvText);
+                const nowTime = new Date().toLocaleTimeString('zh-TW', { hour12: false });
+                setNoticeStatus(`已同步試算表・${nowTime}`);
+                renderNotices();
+                return true;
+            } catch (err) {
+                console.error('載入佈告欄資料失敗', err);
+                setNoticeStatus('試算表同步失敗，保留目前畫面');
+                renderNotices();
+                return false;
             }
         }
 
@@ -385,7 +458,7 @@
             if (!tbody) return;
             tbody.innerHTML = `<tr><td colspan="4" style="color:#666;">正在讀取今日打卡紀錄...</td></tr>`;
             try {
-                const url = `${PUNCH_GAS_API_URL}?action=todayRecords&date=${encodeURIComponent(todayStr)}&_t=${Date.now()}`;
+                const url = buildCacheBustUrl(`${PUNCH_GAS_API_URL}?action=todayRecords&date=${encodeURIComponent(todayStr)}`);
                 const res = await fetchWithTimeout(url, 10000);
                 const data = await res.json();
                 const rawList = Array.isArray(data) ? data : (Array.isArray(data.records) ? data.records : []);
@@ -418,22 +491,27 @@
         }
 
         async function fetchData() {
-            setStatusBanner('loading', '⏳ 正在同步最新行事曆、請假/出差與工作日誌資料，請稍候...');
+            setStatusBanner('loading', '⏳ 正在同步最新行事曆、請假/出差、工作日誌與佈告欄資料，請稍候...');
             renderCalendar(currentDisplayDate.getFullYear(), currentDisplayDate.getMonth() + 1);
             let hasCriticalError = false;
 
             try {
-                const ts = new Date().getTime();
-                const [resLSettled, resNewSettled, resTripSettled, resSSettled] = await Promise.allSettled([
-                    fetchWithTimeout(GOOGLE_CSV_URL, 10000),
-                    fetchWithTimeout(`${NEW_GAS_API_URL}?action=getAllLeavesForCalendar&t=${ts}`, 10000),
-                    fetchWithTimeout(`${TRIP_GAS_API_URL}?action=getBusinessTrips&t=${ts}`, 10000),
-                    fetchWithTimeout(`${SUGGEST_CSV_URL}&t=${ts}`, 10000)
+                const ts = Date.now();
+                const [resLSettled, resNewSettled, resTripSettled, resSSettled, noticeOk] = await Promise.all([
+                    Promise.allSettled([
+                        fetchWithTimeout(buildCacheBustUrl(GOOGLE_CSV_URL, ts), 10000),
+                        fetchWithTimeout(buildCacheBustUrl(`${NEW_GAS_API_URL}?action=getAllLeavesForCalendar`, ts), 10000),
+                        fetchWithTimeout(buildCacheBustUrl(`${TRIP_GAS_API_URL}?action=getBusinessTrips`, ts), 10000),
+                        fetchWithTimeout(buildCacheBustUrl(SUGGEST_CSV_URL, ts), 10000)
+                    ]).then(results => [...results, null]),
+                    fetchNoticeRecords(false)
                 ]);
 
+                const [resL, resNew, resTrip, resS] = resLSettled;
+
                 let oldRecords = [];
-                if (resLSettled.status === 'fulfilled') {
-                    const dataL = await resLSettled.value.text();
+                if (resL.status === 'fulfilled') {
+                    const dataL = await resL.value.text();
                     const rowsL = dataL.split('\n').slice(1);
                     oldRecords = rowsL.filter(r => r.trim() !== '').map((row, index) => {
                         const cols = row.split(',');
@@ -458,9 +536,9 @@
                 }
 
                 let newRecords = [];
-                if (resNewSettled.status === 'fulfilled') {
+                if (resNew.status === 'fulfilled') {
                     try {
-                        const jsonNew = await resNewSettled.value.json();
+                        const jsonNew = await resNew.value.json();
                         if (jsonNew.status === 'success' && Array.isArray(jsonNew.data)) {
                             newRecords = jsonNew.data
                                 .filter(row => {
@@ -484,9 +562,9 @@
                 }
 
                 let tripRecords = [];
-                if (resTripSettled.status === 'fulfilled') {
+                if (resTrip.status === 'fulfilled') {
                     try {
-                        const jsonTrip = await resTripSettled.value.json();
+                        const jsonTrip = await resTrip.value.json();
                         if (jsonTrip.status === 'success' && Array.isArray(jsonTrip.data)) {
                             tripRecords = jsonTrip.data
                                 .filter(row => isApprovedStatus(row.status))
@@ -507,8 +585,8 @@
 
                 leaveRecords = [...oldRecords, ...newRecords, ...tripRecords];
 
-                if (resSSettled.status === 'fulfilled') {
-                    const dataS = await resSSettled.value.text();
+                if (resS.status === 'fulfilled') {
+                    const dataS = await resS.value.text();
                     suggestions = parseCSVText(dataS).slice(1).map(cols => ({
                         date: cols[0] || '', title: cols[1] || '', content: cols[2] || '', empId: cols[3] || '', empName: cols[4] || ''
                     }));
@@ -516,17 +594,8 @@
                     hasCriticalError = true;
                 }
 
-                // 若有填寫佈告欄 CSV 網址，自動抓取外部資料（欄位：發布日期, 類別, 主旨, 公告內容, 發布單位）
-                if (NOTICE_CSV_URL) {
-                    try {
-                        const resNotice = await fetchWithTimeout(`${NOTICE_CSV_URL}&t=${ts}`, 10000);
-                        const dataN = await resNotice.text();
-                        notices = parseCSVText(dataN).slice(1).map(cols => ({
-                            date: cols[0] || '', category: cols[1] || '一般', title: cols[2] || '', content: cols[3] || '', author: cols[4] || ''
-                        }));
-                    } catch (err) {
-                        console.error("載入佈告欄資料失敗", err);
-                    }
+                if (String(NOTICE_CSV_URL || '').trim() && !noticeOk) {
+                    hasCriticalError = true;
                 }
 
                 renderCalendar(currentDisplayDate.getFullYear(), currentDisplayDate.getMonth() + 1);
@@ -535,7 +604,7 @@
                 await fetchTodayPunchRecords();
 
                 if (hasCriticalError) {
-                    setStatusBanner('error', '⚠️ 部分行事曆或工作日誌資料讀取失敗或逾時，請點擊右側按鈕重新載入。');
+                    setStatusBanner('error', '⚠️ 部分行事曆、工作日誌或佈告欄資料讀取失敗或逾時，請點擊右側按鈕重新載入。');
                 } else {
                     setStatusBanner(null, '');
                 }
@@ -653,15 +722,14 @@
 
         function renderSuggestions() {
             document.getElementById('suggestionList').innerHTML = suggestions.map(s => `<tr>
-                <td data-label="日期">${s.date || ''}</td>
-                <td data-label="項目" style="font-weight:bold;">${s.title || ''}</td>
-                <td data-label="工作日誌內容" style="text-align:left; white-space:pre-wrap;">${s.content || ''}</td>
-                <td data-label="工號">${s.empId || ''}</td>
-                <td data-label="姓名">${s.empName || ''}</td>
+                <td data-label="日期">${escapeHtml(s.date || '')}</td>
+                <td data-label="項目" style="font-weight:bold;">${escapeHtml(s.title || '')}</td>
+                <td data-label="工作日誌內容" style="text-align:left; white-space:pre-wrap;">${escapeHtml(s.content || '')}</td>
+                <td data-label="工號">${escapeHtml(s.empId || '')}</td>
+                <td data-label="姓名">${escapeHtml(s.empName || '')}</td>
             </tr>`).join('');
         }
 
-        // 新增：渲染佈告欄
         function renderNotices() {
             const tbody = document.getElementById('noticeList');
             if (!tbody) return;
