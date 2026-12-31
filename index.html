@@ -41,6 +41,12 @@
         .punch-badge { display: inline-block; background: #e0f2f1; color: #00695c; font-weight: bold; padding: 2px 10px; border-radius: 999px; font-size: 13px; }
 
         .suggestion-display-box { background-color: #ffffff; border: 2px solid #ffb74d; border-radius: 8px; padding: 20px; margin-top: 30px; }
+
+        /* 新增：佈告欄區塊樣式 */
+        .notice-display-box { background-color: #ffffff; border: 2px solid #5c6bc0; border-radius: 8px; padding: 20px; margin-top: 30px; }
+        .notice-tag { display: inline-block; background: #e8eaf6; color: #283593; font-weight: bold; padding: 2px 8px; border-radius: 4px; font-size: 12px; }
+        .notice-tag.important { background: #ffebee; color: #c62828; }
+
         .action-section { background: white; padding: 20px; border: 1px solid #ccc; border-radius: 8px; margin-top: 20px; }
 
         /* --- 手機版專屬修正區 (只在螢幕 600px 以下生效) --- */
@@ -70,82 +76,30 @@
             .punch-display-box {
                 padding: 12px !important;
             }
-            #punchTable thead {
-                display: none;
-            }
-            #punchTable, #punchTable tbody, #punchTable tr, #punchTable td {
-                display: block;
-                width: 100% !important;
-                box-sizing: border-box;
-            }
-            #punchTable tr {
-                border: 1px solid #b2dfdb;
-                border-radius: 6px;
-                padding: 10px 12px;
-                margin-bottom: 12px;
-                background: #f4fbfa;
-                box-shadow: 0 1px 4px rgba(0,0,0,0.06);
-            }
-            #punchTable td {
-                border: none !important;
-                padding: 4px 0 !important;
-                text-align: left !important;
-                font-size: 14px;
-                line-height: 1.6;
-            }
-            #punchTable td::before {
-                content: attr(data-label) "：";
-                font-weight: bold;
-                color: #00695c;
-                margin-right: 4px;
-            }
-            #punchTable td[data-label="打卡位置"] {
-                margin-top: 4px;
-                padding-top: 6px !important;
-                border-top: 1px dashed #80cbc4 !important;
-                word-break: break-word;
-            }
+            #punchTable thead { display: none; }
+            #punchTable, #punchTable tbody, #punchTable tr, #punchTable td { display: block; width: 100% !important; box-sizing: border-box; }
+            #punchTable tr { border: 1px solid #b2dfdb; border-radius: 6px; padding: 10px 12px; margin-bottom: 12px; background: #f4fbfa; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+            #punchTable td { border: none !important; padding: 4px 0 !important; text-align: left !important; font-size: 14px; line-height: 1.6; }
+            #punchTable td::before { content: attr(data-label) "："; font-weight: bold; color: #00695c; margin-right: 4px; }
+            #punchTable td[data-label="打卡位置"] { margin-top: 4px; padding-top: 6px !important; border-top: 1px dashed #80cbc4 !important; word-break: break-word; }
 
             /* 手機版工作日誌卡片樣式 */
-            .suggestion-display-box {
-                padding: 12px !important;
-            }
-            #suggestionTable thead {
-                display: none;
-            }
-            #suggestionTable, #suggestionTable tbody, #suggestionTable tr, #suggestionTable td {
-                display: block;
-                width: 100% !important;
-                box-sizing: border-box;
-            }
-            #suggestionTable tr {
-                border: 1px solid #ffe0b2;
-                border-radius: 6px;
-                padding: 10px 12px;
-                margin-bottom: 12px;
-                background: #fffdf9;
-                box-shadow: 0 1px 4px rgba(0,0,0,0.06);
-            }
-            #suggestionTable td {
-                border: none !important;
-                padding: 4px 0 !important;
-                text-align: left !important;
-                font-size: 14px;
-                line-height: 1.6;
-            }
-            #suggestionTable td::before {
-                content: attr(data-label) "：";
-                font-weight: bold;
-                color: #e65100;
-                margin-right: 4px;
-            }
-            #suggestionTable td[data-label="工作日誌內容"] {
-                margin-top: 6px;
-                padding-top: 8px !important;
-                border-top: 1px dashed #ffcc80 !important;
-                white-space: pre-wrap;
-                word-break: break-word;
-            }
+            .suggestion-display-box { padding: 12px !important; }
+            #suggestionTable thead { display: none; }
+            #suggestionTable, #suggestionTable tbody, #suggestionTable tr, #suggestionTable td { display: block; width: 100% !important; box-sizing: border-box; }
+            #suggestionTable tr { border: 1px solid #ffe0b2; border-radius: 6px; padding: 10px 12px; margin-bottom: 12px; background: #fffdf9; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+            #suggestionTable td { border: none !important; padding: 4px 0 !important; text-align: left !important; font-size: 14px; line-height: 1.6; }
+            #suggestionTable td::before { content: attr(data-label) "："; font-weight: bold; color: #e65100; margin-right: 4px; }
+            #suggestionTable td[data-label="工作日誌內容"] { margin-top: 6px; padding-top: 8px !important; border-top: 1px dashed #ffcc80 !important; white-space: pre-wrap; word-break: break-word; }
+
+            /* 新增：手機版佈告欄卡片樣式 */
+            .notice-display-box { padding: 12px !important; }
+            #noticeTable thead { display: none; }
+            #noticeTable, #noticeTable tbody, #noticeTable tr, #noticeTable td { display: block; width: 100% !important; box-sizing: border-box; }
+            #noticeTable tr { border: 1px solid #c5cae9; border-radius: 6px; padding: 10px 12px; margin-bottom: 12px; background: #f8f9fe; box-shadow: 0 1px 4px rgba(0,0,0,0.06); }
+            #noticeTable td { border: none !important; padding: 4px 0 !important; text-align: left !important; font-size: 14px; line-height: 1.6; }
+            #noticeTable td::before { content: attr(data-label) "："; font-weight: bold; color: #283593; margin-right: 4px; }
+            #noticeTable td[data-label="公告內容"] { margin-top: 6px; padding-top: 8px !important; border-top: 1px dashed #9fa8da !important; white-space: pre-wrap; word-break: break-word; }
         }
 
         @media print { .no-print, .action-section, #calendarHeader button, .punch-refresh-btn { display: none !important; } }
@@ -204,6 +158,7 @@
         </table>
     </div>
 
+    <!-- 工作日誌區塊 -->
     <div class="suggestion-display-box">
         <h3 style="margin-top:0; color: #e65100;">📋 工作日誌</h3>
         <table id="suggestionTable">
@@ -217,6 +172,23 @@
                 </tr>
             </thead>
             <tbody id="suggestionList"></tbody>
+        </table>
+    </div>
+
+    <!-- 新增：佈告欄區塊（位於工作日誌之下） -->
+    <div class="notice-display-box">
+        <h3 style="margin-top:0; color: #283593;">📢 佈告欄</h3>
+        <table id="noticeTable" style="margin-bottom:0;">
+            <thead>
+                <tr>
+                    <th style="width:14%; background-color:#e8eaf6; color:#283593;">發布日期</th>
+                    <th style="width:12%; background-color:#e8eaf6; color:#283593;">類別</th>
+                    <th style="width:22%; background-color:#e8eaf6; color:#283593;">主旨</th>
+                    <th style="width:38%; background-color:#e8eaf6; color:#283593;">公告內容</th>
+                    <th style="width:14%; background-color:#e8eaf6; color:#283593;">發布單位</th>
+                </tr>
+            </thead>
+            <tbody id="noticeList"></tbody>
         </table>
     </div>
 
@@ -268,17 +240,12 @@
             { date: "2027-12-31", name: "元旦連假(2028)" }
         ];
 
-        // 特別補班日清單（政府 2026～2027 皆無統一補班日；若未來公司內部有特別調整週六/日上班，可在此填入 "YYYY-MM-DD"）
-        const makeupWorkdayList = [
-            // 範例："2026-12-19"
-        ];
+        const makeupWorkdayList = [];
 
-        // 判斷該日期是否為需顯示請假／出差紀錄的工作日（排除一般週末，但保留列入補班日清單的週末）
         function isWorkdayForDisplay(ds) {
             const [y, m, d] = ds.split('-').map(Number);
             const dayOfWeek = new Date(y, m - 1, d).getDay();
             const isWeekend = (dayOfWeek === 0 || dayOfWeek === 6);
-
             if (!isWeekend) return true;
             return makeupWorkdayList.includes(ds);
         }
@@ -286,24 +253,36 @@
         let currentDisplayDate = new Date();
         const SUGGEST_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vQsSgTxCHRQ0C1bGVPDauhJYlxqurA4ZTa34QQhG3Moh83AxU4zpr_QD4pX9VG6q6Hkj8M9T8j_hqc1/pub?gid=1142622904&single=true&output=csv';
         const GOOGLE_CSV_URL = 'https://docs.google.com/spreadsheets/d/e/2PACX-1vSk18e6JMlqZrTZkMdMybrvXSX-HuZ5vLTawqbU116-Xwd9DHUf25hAjOO7HxQ6mJ6E6K0ll8Eu-Iy8/pub?gid=0&single=true&output=csv';
-
-        // 請假系統 GAS API 網址
         const NEW_GAS_API_URL = 'https://script.google.com/macros/s/AKfycby5eWga0igixQ-bkyFwx1f1-t455YhWClHs7NKOL4YUkyD-bZjdQE8YYwT5eafa3ELY-w/exec';
-
-        // 出差系統 GAS API 網址
         const TRIP_GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxTS3PsYZxik44YUGnLxtfS9UsdlK-6P_EHrcHjONLoEqsD2sENhXyvQLGaEGzMfZAxZQ/exec';
-
-        // 每日出勤打卡 GAS API 網址
         const PUNCH_GAS_API_URL = 'https://script.google.com/macros/s/AKfycbxGzLW4QUO3DCSSoTtEhosM8bmAigYN7rSpdirkmU9BrQdkxQX2KA7-UvCepSiS1KHDsQ/exec';
 
-        const CUT_OFF_DATE = new Date('2026-11-06T00:00:00');
+        // 新增：佈告欄 Google 試算表 CSV 網址（若未來要自動抓取，請將網址貼入引號內）
+        const NOTICE_CSV_URL = '';
 
+        const CUT_OFF_DATE = new Date('2026-11-06T00:00:00');
         const nameList = ["全部人員", "金牛頓", "ERIC", "何成偉", "方順黌", "王冠峯", "余品橋", "李佩娟", "高欣宜", "陳秀燕", "陳品鈞", "陳靖昂", "陳慧真", "曾晨杰", "楊添仰", "詹淑敏", "戴政宏", "蘇威丞"];
 
         let leaveRecords = [];
         let suggestions = [];
+        // 新增：佈告欄預設資料（在尚未串接外部 CSV 時顯示）
+        let notices = [
+            {
+                date: "2026-12-31",
+                category: "重要",
+                title: "2027 年元旦連假公告",
+                content: "2027/01/01（五）至 01/03（日）適逢元旦連續假期，公司休假三天，01/04（一）恢復正常上班。",
+                author: "管理部"
+            },
+            {
+                date: "2026-12-28",
+                category: "一般",
+                title: "每日打卡與請假流程提醒",
+                content: "請同仁每日確實使用網頁版打卡系統簽到退；請假與出差請於事前透過系統提出申請並完成簽核。",
+                author: "管理部"
+            }
+        ];
 
-        // 支援雙引號內含逗號與跨行換行的完整 CSV 解析器
         function parseCSVText(text) {
             const rows = [];
             let row = [];
@@ -343,21 +322,15 @@
         function normalizeDateStr(val, fallbackYear) {
             if (!val) return '';
             const raw = String(val).trim();
-
             const isoMatch = raw.match(/^(\d{4})[\/-](\d{1,2})[\/-](\d{1,2})/);
             if (isoMatch) {
                 return `${isoMatch[1]}-${isoMatch[2].padStart(2, '0')}-${isoMatch[3].padStart(2, '0')}`;
             }
-
             const dt = new Date(raw);
             if (!isNaN(dt.getTime()) && /\d{4}/.test(raw)) {
                 return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
             }
-
-            const monthMap = {
-                Jan: '01', Feb: '02', Mar: '03', Apr: '04', May: '05', Jun: '06',
-                Jul: '07', Aug: '08', Sep: '09', Oct: '10', Nov: '11', Dec: '12'
-            };
+            const monthMap = { Jan: '01', Feb: '02', Mar: '03', Apr: '04', May: '05', Jun: '06', Jul: '07', Aug: '08', Sep: '09', Oct: '10', Nov: '11', Dec: '12' };
             const engMatch = raw.match(/\b(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)\s+(\d{1,2})\b/i);
             if (engMatch) {
                 const mKey = engMatch[1].charAt(0).toUpperCase() + engMatch[1].slice(1, 3).toLowerCase();
@@ -366,7 +339,6 @@
                 const year = fallbackYear || (currentDisplayDate ? currentDisplayDate.getFullYear() : 2026);
                 return `${year}-${mm}-${dd}`;
             }
-
             return raw.split('T')[0];
         }
 
@@ -376,12 +348,7 @@
         }
 
         function escapeHtml(str) {
-            return String(str || '')
-                .replace(/&/g, '&amp;')
-                .replace(/</g, '&lt;')
-                .replace(/>/g, '&gt;')
-                .replace(/"/g, '&quot;')
-                .replace(/'/g, '&#39;');
+            return String(str || '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
         }
 
         function setStatusBanner(type, message) {
@@ -389,10 +356,7 @@
             const textEl = document.getElementById('statusText');
             const retryBtn = document.getElementById('retryBtn');
             if (!banner || !textEl || !retryBtn) return;
-            if (!type) {
-                banner.style.display = 'none';
-                return;
-            }
+            if (!type) { banner.style.display = 'none'; return; }
             banner.style.display = 'flex';
             banner.style.backgroundColor = (type === 'error') ? '#ffebee' : '#e3f2fd';
             banner.style.color = (type === 'error') ? '#c62828' : '#0d47a1';
@@ -417,26 +381,15 @@
             const tbody = document.getElementById('todayPunchList');
             const dateLabel = document.getElementById('todayPunchDateLabel');
             const todayStr = getTodayStr();
-            if (dateLabel) {
-                dateLabel.textContent = `（${todayStr}）`;
-            }
+            if (dateLabel) dateLabel.textContent = `（${todayStr}）`;
             if (!tbody) return;
-
             tbody.innerHTML = `<tr><td colspan="4" style="color:#666;">正在讀取今日打卡紀錄...</td></tr>`;
-
             try {
                 const url = `${PUNCH_GAS_API_URL}?action=todayRecords&date=${encodeURIComponent(todayStr)}&_t=${Date.now()}`;
                 const res = await fetchWithTimeout(url, 10000);
-
                 const data = await res.json();
-                const rawList = Array.isArray(data)
-                    ? data
-                    : (Array.isArray(data.records) ? data.records : []);
-
-                const todayRecords = rawList
-                    .filter(item => normalizeDateStr(item.time || item.date || '', new Date().getFullYear()) === todayStr)
-                    .reverse();
-
+                const rawList = Array.isArray(data) ? data : (Array.isArray(data.records) ? data.records : []);
+                const todayRecords = rawList.filter(item => normalizeDateStr(item.time || item.date || '', new Date().getFullYear()) === todayStr).reverse();
                 renderTodayPunchRecords(todayRecords, todayStr);
             } catch (err) {
                 console.error('載入今日打卡紀錄失敗', err);
@@ -447,25 +400,16 @@
         function renderTodayPunchRecords(records, todayStr) {
             const tbody = document.getElementById('todayPunchList');
             if (!tbody) return;
-
             if (!records.length) {
                 tbody.innerHTML = `<tr><td colspan="4" style="color:#777;">${escapeHtml(todayStr)} 尚無打卡紀錄</td></tr>`;
                 return;
             }
-
-            tbody.innerHTML = records.map(item => {
-                const timeText = escapeHtml(item.time || '');
-                const nameText = escapeHtml(item.name || '');
-                const statusText = escapeHtml(item.status || '');
-                const locText = escapeHtml(item.location || '');
-
-                return `<tr>
-                    <td data-label="打卡時間">${timeText}</td>
-                    <td data-label="姓名" style="font-weight:bold;">${nameText}</td>
-                    <td data-label="出勤狀態"><span class="punch-badge">${statusText}</span></td>
-                    <td data-label="打卡位置" style="text-align:left;">${locText}</td>
-                </tr>`;
-            }).join('');
+            tbody.innerHTML = records.map(item => `<tr>
+                <td data-label="打卡時間">${escapeHtml(item.time || '')}</td>
+                <td data-label="姓名" style="font-weight:bold;">${escapeHtml(item.name || '')}</td>
+                <td data-label="出勤狀態"><span class="punch-badge">${escapeHtml(item.status || '')}</span></td>
+                <td data-label="打卡位置" style="text-align:left;">${escapeHtml(item.location || '')}</td>
+            </tr>`).join('');
         }
 
         function isApprovedStatus(statusVal) {
@@ -480,7 +424,6 @@
 
             try {
                 const ts = new Date().getTime();
-                // 同時平行抓取舊請假 CSV、新請假 GAS、出差單 GAS、工作日誌 CSV
                 const [resLSettled, resNewSettled, resTripSettled, resSSettled] = await Promise.allSettled([
                     fetchWithTimeout(GOOGLE_CSV_URL, 10000),
                     fetchWithTimeout(`${NEW_GAS_API_URL}?action=getAllLeavesForCalendar&t=${ts}`, 10000),
@@ -488,7 +431,6 @@
                     fetchWithTimeout(`${SUGGEST_CSV_URL}&t=${ts}`, 10000)
                 ]);
 
-                // 1. 抓取 2026/11/05 以前的舊請假資料
                 let oldRecords = [];
                 if (resLSettled.status === 'fulfilled') {
                     const dataL = await resLSettled.value.text();
@@ -510,14 +452,11 @@
                             note: (cols[5] || '').trim()
                         };
                     }).filter(r => r.start);
-
                     oldRecords = oldRecords.filter(r => new Date(r.start + 'T00:00:00') < CUT_OFF_DATE);
                 } else {
-                    console.error("載入舊請假資料失敗", resLSettled.reason);
                     hasCriticalError = true;
                 }
 
-                // 2. 抓取 2026/11/06 起的新請假紀錄 (已核准)
                 let newRecords = [];
                 if (resNewSettled.status === 'fulfilled') {
                     try {
@@ -528,32 +467,22 @@
                                     const startStr = normalizeDateStr(row.startTime, 2026);
                                     if (!startStr) return false;
                                     const leaveStart = new Date(startStr + 'T00:00:00');
-                                    const isApproved = isApprovedStatus(row.status) || isApprovedStatus(row.step2Status);
-                                    return leaveStart >= CUT_OFF_DATE && isApproved;
+                                    return leaveStart >= CUT_OFF_DATE && (isApprovedStatus(row.status) || isApprovedStatus(row.step2Status));
                                 })
-                                .map(row => {
-                                    const startDate = normalizeDateStr(row.startTime, 2026);
-                                    const endDate = normalizeDateStr(row.endTime, 2026) || startDate;
-                                    return {
-                                        id: row.id,
-                                        name: String(row.name || '').trim(),
-                                        type: String(row.type || '請假').trim(),
-                                        start: startDate,
-                                        end: endDate,
-                                        displayDuration: (row.days || 1) + "天",
-                                        rate: 1,
-                                        note: String(row.reason || '').trim()
-                                    };
-                                });
+                                .map(row => ({
+                                    id: row.id,
+                                    name: String(row.name || '').trim(),
+                                    type: String(row.type || '請假').trim(),
+                                    start: normalizeDateStr(row.startTime, 2026),
+                                    end: normalizeDateStr(row.endTime, 2026) || normalizeDateStr(row.startTime, 2026),
+                                    displayDuration: (row.days || 1) + "天",
+                                    rate: 1,
+                                    note: String(row.reason || '').trim()
+                                }));
                         }
-                    } catch (err) {
-                        console.error("載入新請假系統資料失敗", err);
-                    }
-                } else {
-                    console.error("載入新請假系統資料失敗", resNewSettled.reason);
+                    } catch (err) { console.error("載入新請假系統資料失敗", err); }
                 }
 
-                // 3. 抓取【出差單】紀錄 (僅抓取：已核准)
                 let tripRecords = [];
                 if (resTripSettled.status === 'fulfilled') {
                     try {
@@ -561,51 +490,48 @@
                         if (jsonTrip.status === 'success' && Array.isArray(jsonTrip.data)) {
                             tripRecords = jsonTrip.data
                                 .filter(row => isApprovedStatus(row.status))
-                                .map(row => {
-                                    const startDate = normalizeDateStr(row.startDate || row.startTime || '', 2026);
-                                    const endDate = normalizeDateStr(row.endDate || row.endTime || '', 2026) || startDate;
-                                    const location = String(row.route || row.reason || '').trim();
-                                    return {
-                                        id: row.id || ('trip_' + Math.random()),
-                                        name: String(row.empName || row.name || '').trim(),
-                                        type: '出差',
-                                        start: startDate,
-                                        end: endDate,
-                                        displayDuration: (row.days || 1) + "天",
-                                        rate: 1,
-                                        note: `出差: ${location}`
-                                    };
-                                })
+                                .map(row => ({
+                                    id: row.id || ('trip_' + Math.random()),
+                                    name: String(row.empName || row.name || '').trim(),
+                                    type: '出差',
+                                    start: normalizeDateStr(row.startDate || row.startTime || '', 2026),
+                                    end: normalizeDateStr(row.endDate || row.endTime || '', 2026) || normalizeDateStr(row.startDate || row.startTime || '', 2026),
+                                    displayDuration: (row.days || 1) + "天",
+                                    rate: 1,
+                                    note: `出差: ${String(row.route || row.reason || '').trim()}`
+                                }))
                                 .filter(r => r.start && r.end);
                         }
-                    } catch (err) {
-                        console.error("載入出差單紀錄失敗", err);
-                    }
-                } else {
-                    console.error("載入出差單紀錄失敗", resTripSettled.reason);
+                    } catch (err) { console.error("載入出差單紀錄失敗", err); }
                 }
 
-                // 4. 合併紀錄
                 leaveRecords = [...oldRecords, ...newRecords, ...tripRecords];
 
-                // 5. 抓取工作日誌資料 (A欄:日期, B欄:項目, C欄:工作日誌內容, D欄:工號, E欄:姓名)
                 if (resSSettled.status === 'fulfilled') {
                     const dataS = await resSSettled.value.text();
-                    const parsedRows = parseCSVText(dataS).slice(1);
-                    suggestions = parsedRows.map(cols => ({
-                        date: cols[0] || '',
-                        title: cols[1] || '',
-                        content: cols[2] || '',
-                        empId: cols[3] || '',
-                        empName: cols[4] || ''
+                    suggestions = parseCSVText(dataS).slice(1).map(cols => ({
+                        date: cols[0] || '', title: cols[1] || '', content: cols[2] || '', empId: cols[3] || '', empName: cols[4] || ''
                     }));
                 } else {
-                    console.error("載入工作日誌資料失敗", resSSettled.reason);
                     hasCriticalError = true;
+                }
+
+                // 若有填寫佈告欄 CSV 網址，自動抓取外部資料（欄位：發布日期, 類別, 主旨, 公告內容, 發布單位）
+                if (NOTICE_CSV_URL) {
+                    try {
+                        const resNotice = await fetchWithTimeout(`${NOTICE_CSV_URL}&t=${ts}`, 10000);
+                        const dataN = await resNotice.text();
+                        notices = parseCSVText(dataN).slice(1).map(cols => ({
+                            date: cols[0] || '', category: cols[1] || '一般', title: cols[2] || '', content: cols[3] || '', author: cols[4] || ''
+                        }));
+                    } catch (err) {
+                        console.error("載入佈告欄資料失敗", err);
+                    }
                 }
 
                 renderCalendar(currentDisplayDate.getFullYear(), currentDisplayDate.getMonth() + 1);
                 renderSuggestions();
+                renderNotices();
                 await fetchTodayPunchRecords();
 
                 if (hasCriticalError) {
@@ -614,18 +540,17 @@
                     setStatusBanner(null, '');
                 }
             } catch (e) {
-                console.error("資料讀取失敗", e);
                 const isTimeout = e && e.name === 'AbortError';
                 setStatusBanner('error', isTimeout
                     ? '⚠️ 讀取資料逾時（超過 10 秒），請點擊右側按鈕重新載入。'
                     : '⚠️ 無法完整讀取行事曆資料，請確認網路連線後點擊右側按鈕重新載入。');
+                renderNotices();
                 await fetchTodayPunchRecords();
             }
         }
 
         function toggleSun() { document.getElementById('calendarContainer').classList.toggle('hide-sun'); }
         function toggleSat() { document.getElementById('calendarContainer').classList.toggle('hide-sat'); }
-
         function toggleAllWeekend() {
             const el = document.getElementById('calendarContainer');
             if (el.classList.contains('hide-sun') || el.classList.contains('hide-sat')) {
@@ -638,8 +563,7 @@
         function calculateDays(r) {
             const d1 = new Date(r.start + 'T00:00:00');
             const d2 = new Date(r.end + 'T00:00:00');
-            const diffDays = Math.ceil(Math.abs(d2 - d1) / (1000 * 60 * 60 * 24)) + 1;
-            return diffDays * r.rate;
+            return (Math.ceil(Math.abs(d2 - d1) / (1000 * 60 * 60 * 24)) + 1) * r.rate;
         }
 
         function queryRecords() {
@@ -655,8 +579,7 @@
                 h += `<tr><td>${r.name}</td><td>${r.type}</td><td>${r.start}</td><td>${r.end}</td><td style="color:red; font-weight:bold;">${totalDays}天</td><td style="text-align:left;">${r.note}</td></tr>`;
             });
             if (res.length > 0) {
-                let stText = Object.keys(stats).map(k => `${k}: ${stats[k]}天`).join(' | ');
-                h += `<tr style="background:#fff9c4; font-weight:bold;"><td colspan="3">統計摘要</td><td colspan="3">${stText}</td></tr>`;
+                h += `<tr style="background:#fff9c4; font-weight:bold;"><td colspan="3">統計摘要</td><td colspan="3">${Object.keys(stats).map(k => `${k}: ${stats[k]}天`).join(' | ')}</td></tr>`;
             } else { h += `<tr><td colspan="6">此範圍內查無資料</td></tr>`; }
             document.getElementById('queryResultArea').innerHTML = h + '</tbody></table>';
         }
@@ -667,9 +590,7 @@
             let res = leaveRecords.filter(r => ((r.start >= s && r.start <= e) || (r.end >= s && r.end <= e) || (r.start <= s && r.end >= e)) && (qName === "全部人員" || r.name === qName));
             if (res.length === 0) return alert("目前查詢範圍內無資料可匯出");
             let csvContent = "\ufeff姓名,類別,開始日期,結束日期,時數/天數,說明/地點\n";
-            res.forEach(r => {
-                csvContent += `${r.name},${r.type},${r.start},${r.end},${calculateDays(r)}天,${String(r.note || '').replace(/,/g, "，")}\n`;
-            });
+            res.forEach(r => { csvContent += `${r.name},${r.type},${r.start},${r.end},${calculateDays(r)}天,${String(r.note || '').replace(/,/g, "，")}\n`; });
             const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
             const link = document.createElement("a");
             link.href = URL.createObjectURL(blob);
@@ -683,10 +604,7 @@
             document.getElementById('currentYearMonth').textContent = `${year}年 ${month}月`;
             const today = new Date();
             const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
-
-            let html = '';
-            let cardsHtml = '';
-
+            let html = '', cardsHtml = '';
             const firstDay = new Date(year, month - 1, 1).getDay();
             const lastDate = new Date(year, month, 0).getDate();
             const weekDays = ['日','一','二','三','四','五','六'];
@@ -700,7 +618,6 @@
                     } else {
                         const ds = `${year}-${String(month).padStart(2,'0')}-${String(date).padStart(2,'0')}`;
                         const isToday = (ds === todayStr);
-                        // 一般週末不顯示請假／出差紀錄；若列入補班日清單或屬公司活動則照常顯示
                         const records = leaveRecords.filter(r => {
                             if (!(ds >= r.start && ds <= r.end)) return false;
                             if (r.name === '金牛頓' || r.type === '活動') return true;
@@ -718,10 +635,7 @@
                         </td>`;
 
                         cardsHtml += `<div class="card">
-                            <div class="card-date">
-                                <span>${month}月${date}日</span>
-                                <span class="${(j===0||j===6)?'card-weekend':''}">(週${weekDays[j]})</span>
-                            </div>
+                            <div class="card-date"><span>${month}月${date}日</span><span class="${(j===0||j===6)?'card-weekend':''}">(週${weekDays[j]})</span></div>
                             ${allRecords.length > 0 ? allRecords.map(r => {
                                 let tc = (r.name === '金牛頓') ? 'golden-record' : (r.type === '出差' ? 'trip-record' : (r.type === '活動' ? 'activity-record' : (r.type === '假期' ? 'holiday-record' : 'leave-record')));
                                 return `<div class="leave-record ${tc}">${r.name}-${r.note}</div>`;
@@ -738,13 +652,31 @@
         }
 
         function renderSuggestions() {
-            document.getElementById('suggestionList').innerHTML = suggestions.map(s => {
+            document.getElementById('suggestionList').innerHTML = suggestions.map(s => `<tr>
+                <td data-label="日期">${s.date || ''}</td>
+                <td data-label="項目" style="font-weight:bold;">${s.title || ''}</td>
+                <td data-label="工作日誌內容" style="text-align:left; white-space:pre-wrap;">${s.content || ''}</td>
+                <td data-label="工號">${s.empId || ''}</td>
+                <td data-label="姓名">${s.empName || ''}</td>
+            </tr>`).join('');
+        }
+
+        // 新增：渲染佈告欄
+        function renderNotices() {
+            const tbody = document.getElementById('noticeList');
+            if (!tbody) return;
+            if (!notices.length) {
+                tbody.innerHTML = `<tr><td colspan="5" style="color:#777;">目前暫無公告事項</td></tr>`;
+                return;
+            }
+            tbody.innerHTML = notices.map(n => {
+                const isImportant = String(n.category || '').includes('重要') || String(n.category || '').includes('緊急');
                 return `<tr>
-                    <td data-label="日期">${s.date || ''}</td>
-                    <td data-label="項目" style="font-weight:bold;">${s.title || ''}</td>
-                    <td data-label="工作日誌內容" style="text-align:left; white-space:pre-wrap;">${s.content || ''}</td>
-                    <td data-label="工號">${s.empId || ''}</td>
-                    <td data-label="姓名">${s.empName || ''}</td>
+                    <td data-label="發布日期">${escapeHtml(n.date || '')}</td>
+                    <td data-label="類別"><span class="notice-tag ${isImportant ? 'important' : ''}">${escapeHtml(n.category || '一般')}</span></td>
+                    <td data-label="主旨" style="font-weight:bold; text-align:left;">${escapeHtml(n.title || '')}</td>
+                    <td data-label="公告內容" style="text-align:left; white-space:pre-wrap;">${escapeHtml(n.content || '')}</td>
+                    <td data-label="發布單位">${escapeHtml(n.author || '')}</td>
                 </tr>`;
             }).join('');
         }
@@ -766,6 +698,7 @@
         document.addEventListener('DOMContentLoaded', () => {
             const qSel = document.getElementById('queryNameSelect');
             nameList.forEach(n => qSel.add(new Option(n, n)));
+            renderNotices();
             fetchData();
         });
     </script>
