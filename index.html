@@ -388,11 +388,7 @@
             const controller = new AbortController();
             const timer = setTimeout(() => controller.abort(), timeoutMs);
             try {
-                const res = await fetch(url, {
-                    signal: controller.signal,
-                    cache: 'no-store',
-                    headers: { 'Cache-Control': 'no-cache, no-store, must-revalidate', 'Pragma': 'no-cache' }
-                });
+                const res = await fetch(url, { signal: controller.signal, cache: 'no-cache' });
                 if (!res.ok) throw new Error(`HTTP ${res.status}`);
                 return res;
             } finally {
@@ -491,7 +487,7 @@
         }
 
         async function fetchData() {
-            setStatusBanner('loading', '⏳ 正在同步最新行事曆、請假/出差、工作日誌與佈告欄資料，請稍候...');
+            setStatusBanner('loading', '⏳ 正在同步最新行事曆、請假/出差與工作日誌資料，請稍候...');
             renderCalendar(currentDisplayDate.getFullYear(), currentDisplayDate.getMonth() + 1);
             let hasCriticalError = false;
 
@@ -594,17 +590,13 @@
                     hasCriticalError = true;
                 }
 
-                if (String(NOTICE_CSV_URL || '').trim() && !noticeOk) {
-                    hasCriticalError = true;
-                }
-
                 renderCalendar(currentDisplayDate.getFullYear(), currentDisplayDate.getMonth() + 1);
                 renderSuggestions();
                 renderNotices();
                 await fetchTodayPunchRecords();
 
                 if (hasCriticalError) {
-                    setStatusBanner('error', '⚠️ 部分行事曆、工作日誌或佈告欄資料讀取失敗或逾時，請點擊右側按鈕重新載入。');
+                    setStatusBanner('error', '⚠️ 部分行事曆或工作日誌資料讀取失敗或逾時，請點擊右側按鈕重新載入。');
                 } else {
                     setStatusBanner(null, '');
                 }
