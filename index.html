@@ -277,8 +277,11 @@
         const QUOTA_START_DATE = '2027-01-01';
         const UNLIMITED_QUOTA_NAMES = ['ERIC'];
 
+        // 2026 年已離職人員（2027 年起自名單與額度表排除，保留 2026 歷史查詢）
+        const FORMER_EMPLOYEES_2026 = ['方順黌', '蘇威丞'];
+
         const CUT_OFF_DATE = new Date('2026-11-06T00:00:00');
-        const nameList = ["全部人員", "金牛頓", "ERIC", "何成偉", "方順黌", "王冠峯", "余品橋", "李佩娟", "高欣宜", "陳秀燕", "陳品鈞", "陳靖昂", "陳慧真", "曾晨杰", "楊添仰", "詹淑敏", "戴政宏", "蘇威丞"];
+        const nameList = ["全部人員", "金牛頓", "ERIC", "何成偉", "王冠峯", "余品橋", "李佩娟", "高欣宜", "陳秀燕", "陳品鈞", "陳靖昂", "陳慧真", "曾晨杰", "楊添仰", "詹淑敏", "戴政宏"];
 
         const DEFAULT_QUOTAS = [
             { id: "1", name: "陳秀燕", prevRemain: 0, nextQuota: 15, total: 15 },
@@ -376,6 +379,11 @@
             return UNLIMITED_QUOTA_NAMES.some(n => String(n || '').trim().toUpperCase() === target);
         }
 
+        function isFormerEmployee(empName) {
+            const target = String(empName || '').trim();
+            return FORMER_EMPLOYEES_2026.includes(target);
+        }
+
         function parseQuotaCsvRows(csvText) {
             const rows = parseCSVText(csvText);
             if (!rows.length) return [];
@@ -400,13 +408,12 @@
 
             dataRows.forEach(cols => {
                 const name = String(cols[nameIdx] || '').trim();
-                if (!name || name === '員工姓名' || name.includes('南區同仁')) return;
+                if (!name || name === '員工姓名' || name.includes('南區同仁') || isFormerEmployee(name)) return;
 
                 const prevNum = parseNumberSafe(cols[prevIdx]);
                 const nextNum = parseNumberSafe(cols[nextIdx]);
                 const totalNum = parseNumberSafe(cols[totalIdx]);
 
-                // 異常防呆：若非數字或單年特休明顯異常（如誤抓年份 2026 或 > 60），先標記為異常不直接當額度
                 if (prevNum === null || nextNum === null || nextNum < 0 || nextNum > 60) {
                     parsed.push({
                         id: String(cols[idIdx] || '').trim(),
@@ -770,7 +777,13 @@
         function queryRecords() {
             const qName = document.getElementById('queryNameSelect').value, s = document.getElementById('queryStartDate').value, e = document.getElementById('queryEndDate').value;
             if (!s || !e) return alert("請選日期範圍後再執行查詢");
-            let res = leaveRecords.filter(r => ((r.start >= s && r.start <= e) || (r.end >= s && r.end <= e) || (r.start <= s && r.end >= e)) && (qName === "全部人員" || r.name === qName));
+            let res = leaveRecords.filter(r => {
+                const inRange = (r.start >= s && r.start <= e) || (r.end >= s && r.end <= e) || (r.start <= s && r.end >= e);
+                const matchName = (qName === "全部人員" || r.name === qName);
+                // 2027 年起紀錄排除 2026 已離職人員；2026 年歷史紀錄維持顯示
+                const hideFormerIn2027 = r.start >= QUOTA_START_DATE && isFormerEmployee(r.name);
+                return inRange && matchName && !hideFormerIn2027;
+            });
             res.sort((a, b) => a.start < b.start ? -1 : 1);
             let stats = {};
             let summaryHtml = '';
@@ -834,7 +847,7 @@
             if (isQuotaActive && qName === "全部人員") {
                 h += `<h4 style="margin:16px 0 8px; color:#0d47a1;">📌 2027 員工特休額度與剩餘一覽（扣除 2027 起算已核准特休）</h4>`;
                 h += `<table><thead><tr><th>員工姓名</th><th>115年結轉</th><th>116年特休</th><th>額度合計</th><th>2027已休特休</th><th>剩餘特休</th></tr></thead><tbody>`;
-                quotaRecords.forEach(q => {
+                quotaRecords.filter(q => !isFormerEmployee(q.name)).forEach(q => {
                     const used2027 = getUsedSpecialLeaveDays(q.name);
                     const remainQuota = Math.round((q.total - used2027) * 100) / 100;
                     const remainStyle = remainQuota < 0 ? 'color:#c62828; font-weight:bold;' : 'color:#0d47a1; font-weight:bold;';
@@ -867,7 +880,12 @@
         function exportToExcel() {
             const qName = document.getElementById('queryNameSelect').value, s = document.getElementById('queryStartDate').value, e = document.getElementById('queryEndDate').value;
             if (!s || !e) return alert("請先選取日期範圍並執行查詢後再匯出");
-            let res = leaveRecords.filter(r => ((r.start >= s && r.start <= e) || (r.end >= s && r.end <= e) || (r.start <= s && r.end >= e)) && (qName === "全部人員" || r.name === qName));
+            let res = leaveRecords.filter(r => {
+                const inRange = (r.start >= s && r.start <= e) || (r.end >= s && r.end <= e) || (r.start <= s && r.end >= e);
+                const matchName = (qName === "全部人員" || r.name === qName);
+                const hideFormerIn2027 = r.start >= QUOTA_START_DATE && isFormerEmployee(r.name);
+                return inRange && matchName && !hideFormerIn2027;
+            });
             if (res.length === 0) return alert("目前查詢範圍內無資料可匯出");
             let csvContent = "\ufeff姓名,類別,開始日期,結束日期,時數/天數,說明/地點\n";
             res.forEach(r => { csvContent += `${r.name},${r.type},${r.start},${r.end},${formatDays(calculateDays(r))}天,${String(r.note || '').replace(/,/g, "，")}\n`; });
@@ -900,6 +918,7 @@
                         const isToday = (ds === todayStr);
                         const records = leaveRecords.filter(r => {
                             if (!(ds >= r.start && ds <= r.end)) return false;
+                            if (ds >= QUOTA_START_DATE && isFormerEmployee(r.name)) return false;
                             if (r.name === '金牛頓' || r.type === '活動') return true;
                             return isWorkdayForDisplay(ds);
                         });
